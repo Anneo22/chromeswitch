@@ -6,7 +6,7 @@ ChromeSwitch is a tiny macOS background app that gives Chrome one hotkey: **Opti
 
 I keep two Chrome windows in full screen and just wanted one key to switch between them. On my UK keyboard ⌘` did nothing, and macOS's own "next window" shortcut never reaches a full-screen window, because each one lives on its own desktop.
 
-It is about 40 lines of Swift, with no dependencies and no Accessibility permission.
+It is about 80 lines of Swift, with no dependencies and no Accessibility permission.
 
 ## Install
 
@@ -37,7 +37,9 @@ Pressing it repeatedly inside Chrome toggles between your two most recent window
 
 ## How it works
 
-The hotkey is registered with the Carbon [`RegisterEventHotKey`](https://developer.apple.com/documentation/carbon/1458413-registereventhotkey) API, which needs no Accessibility permission. Switching sends Chrome one AppleScript command, `set index of window 2 to 1`, then activates it. macOS follows the window to its full-screen desktop, which is the part the built-in shortcut cannot do.
+The hotkey is registered with the Carbon [`RegisterEventHotKey`](https://developer.apple.com/documentation/carbon/1458413-registereventhotkey) API, which needs no Accessibility permission. Switching sends the Chrome process in front one Apple Event, the equivalent of AppleScript's `set index of window 2 to 1`, then activates it. macOS follows the window to its full-screen desktop, which is the part the built-in shortcut cannot do.
+
+The event goes to that exact process rather than to "Google Chrome" by name. Test runners such as Playwright can start a second, hidden copy of Chrome, and an event sent by name may reach that copy instead of yours.
 
 ## Limits
 
