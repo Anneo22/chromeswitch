@@ -39,7 +39,7 @@ Pressing it repeatedly inside Chrome toggles between your two most recent window
 
 The hotkey is registered with the Carbon [`RegisterEventHotKey`](https://developer.apple.com/documentation/carbon/1458413-registereventhotkey) API, which needs no Accessibility permission. Switching sends the Chrome process in front one Apple Event, the equivalent of AppleScript's `set index of window 2 to 1`, then activates it. macOS follows the window to its full-screen desktop, which is the part the built-in shortcut cannot do.
 
-The event goes to that exact process rather than to "Google Chrome" by name. Test runners such as Playwright can start a second, hidden copy of Chrome, and an event sent by name may reach that copy instead of yours.
+The event goes to that exact process rather than to "Google Chrome" by name. Test runners such as Playwright can start a second copy of Chrome, which may even take focus for a moment. ChromeSwitch tells yours apart because macOS started it (its parent process is `launchd`), while a test copy is a child of `node` or `python`, so the key never lands on the test copy.
 
 ## Limits
 

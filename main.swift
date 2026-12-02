@@ -30,18 +30,31 @@ func bringSecondWindowForward(_ chrome: NSRunningApplication) {
         returnID: AEReturnID(kAutoGenerateReturnID), transactionID: AETransactionID(kAnyTransactionID))
     event.setParam(index, forKeyword: code("----"))
     event.setParam(NSAppleEventDescriptor(int32: 1), forKeyword: code("data"))
-    _ = try? event.sendEvent(options: .waitForReply, timeout: 2)  // fails harmlessly with one window
+    do { _ = try event.sendEvent(options: .waitForReply, timeout: 2) }
+    catch { NSLog("ChromeSwitch: swap failed: \(error)") }  // expected with a single window
     chrome.activate()
 }
 
+// Your Chrome was started by macOS (parent pid 1). Copies started by test runners
+// (Playwright, Selenium) are children of node or python, and can even take focus.
+func startedByMacOS(_ app: NSRunningApplication) -> Bool {
+    var info = kinfo_proc(), size = MemoryLayout<kinfo_proc>.stride
+    var mib = [CTL_KERN, KERN_PROC, KERN_PROC_PID, app.processIdentifier]
+    return sysctl(&mib, 4, &info, &size, nil, 0) == 0 && info.kp_eproc.e_ppid == 1
+}
+
 func onHotKey() {
-    if let front = NSWorkspace.shared.frontmostApplication, front.bundleIdentifier == browser {
-        bringSecondWindowForward(front)
-    } else if let running = NSRunningApplication.runningApplications(withBundleIdentifier: browser)
-                .min(by: { ($0.launchDate ?? .distantPast) < ($1.launchDate ?? .distantPast) }) {
-        running.activate()  // the oldest copy: yours, not one a test runner started later
-    } else if let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: browser) {
-        NSWorkspace.shared.openApplication(at: url, configuration: .init())
+    let copies = NSRunningApplication.runningApplications(withBundleIdentifier: browser)
+    guard let chrome = copies.first(where: startedByMacOS) ?? copies.first else {
+        if let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: browser) {
+            NSWorkspace.shared.openApplication(at: url, configuration: .init())
+        }
+        return
+    }
+    if NSWorkspace.shared.frontmostApplication?.processIdentifier == chrome.processIdentifier {
+        bringSecondWindowForward(chrome)
+    } else {
+        chrome.activate()
     }
 }
 
